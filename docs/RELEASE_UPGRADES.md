@@ -47,7 +47,7 @@ same goes to `/etc/osl-openstack/release.json`.
 |---|---|---|
 | `status` | any | JSON: release state, markers, units, the recorded transaction, cron |
 | `stop` | any | Removes the cinc cron, kills a cron run still in its splay sleep, waits (up to an hour) for a running converge by taking `/tmp/chef-client.lock`, then stops every unit the venv RPMs ship (and httpd on controllers) |
-| `install` | any | Saves the running release's repo as the disabled `OSL-openstack-rollback`, installs the staged release and records the dnf transaction |
+| `install` | any | Saves the running release's repo as the disabled `OSL-openstack-rollback`, installs the staged release and records the dnf transaction; on a controller the next converge then rebuilds Horizon's static assets and restarts `horizon-uwsgi` |
 | `undo` | any | `dnf history undo` of that transaction, from `OSL-openstack-rollback` |
 | `precheck` | DB controller | nova-compute service versions >= 61 in every cell, yoga online migrations done, `/usr/local/sbin/nova-resize-debris-check --exit-code` clean (section 9 `REVIEW` lines don't count), with its nova DB checks run, and no `*-status upgrade check` Failure |
 | `backup` | DB controller | `mysqldump` of every service database to `/var/lib/osl-openstack/upgrade-backup/<release>/` |

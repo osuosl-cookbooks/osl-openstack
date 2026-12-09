@@ -157,7 +157,10 @@ on the service port and proxies it to the unit's socket through
 
 Horizon reads `/etc/horizon/local_settings.py` through a symlink in its venv. Apache
 serves `/static` from `/var/www/horizon/static`, which `collectstatic` and
-`compress` fill whenever the settings or the vhost change.
+`compress` fill whenever the settings, the vhost or the installed Horizon RPM change. The
+RPM version is tracked in `/var/lib/osl-openstack/horizon-assets`, so an upgrade done outside
+Chef (`openstack-upgrade`) still rebuilds the assets and restarts `horizon-uwsgi` on the next
+converge.
 
 ## Operator tools
 

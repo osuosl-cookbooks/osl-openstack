@@ -57,6 +57,13 @@ package 'osuosl-openstack-horizon' do
   notifies :run, 'execute[horizon: compress]'
 end
 
+# The package can move outside Chef (openstack-upgrade); rebuild before any restart queued below
+notify_group 'horizon: package version changed' do
+  notifies :run, 'execute[horizon: compress]'
+  action :run
+  only_if { openstack_horizon_assets_stale? }
+end
+
 certificate_manage 'wildcard-dashboard' do
   search_id 'wildcard'
   cert_file 'wildcard.pem'
@@ -164,11 +171,21 @@ apache_app 'horizon' do
 end
 
 execute 'horizon: compress' do
+  # The cached Angular fragment can hold the old release's templates; empty it first
   command <<~EOC
+    set -e
+    #{openstack_horizon_clear_template_cache_cmd}
     #{openstack_venv('horizon')}/bin/django-admin collectstatic --settings=openstack_dashboard.settings --noinput --clear -v0
     #{openstack_venv('horizon')}/bin/django-admin compress --settings=openstack_dashboard.settings --force -v0
   EOC
   user 'horizon'
   group 'horizon'
   action :nothing
+  notifies :restart, 'service[horizon-uwsgi]'
+end
+
+file openstack_horizon_assets_marker do
+  content lazy { openstack_package_evr('osuosl-openstack-horizon') }
+  action :nothing
+  subscribes :create, 'execute[horizon: compress]', :immediately
 end
