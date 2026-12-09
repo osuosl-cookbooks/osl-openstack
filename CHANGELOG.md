@@ -4,6 +4,10 @@ CHANGELOG
 This file is used to list changes made in each version of the
 osl-openstack cookbook.
 
+20.6.1 (2026-12-09)
+-------------------
+- Rebuild Horizon's assets when the Horizon RPM changes
+
 20.6.0 (2026-11-20)
 -------------------
 - Size controller conntrack and re-announce the OpenStack API VIPs
