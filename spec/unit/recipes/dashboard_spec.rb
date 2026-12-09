@@ -174,15 +174,26 @@ describe 'osl-openstack::dashboard' do
       it { is_expected.to delete_file('/etc/httpd/sites-available/000-default.conf') }
       it { expect(chef_run.apache_app('horizon')).to notify('execute[horizon: compress]').to(:run) }
       it { expect(chef_run.apache_app('horizon')).to notify('apache2_service[osuosl]').to(:reload) }
+      it { is_expected.to nothing_execute('horizon: compress').with(user: 'horizon', group: 'horizon') }
+      it { expect(chef_run.execute('horizon: compress').command).to start_with("set -e\n") }
       it do
-        is_expected.to nothing_execute('horizon: compress').with(
-          command: <<~EOC,
-            /opt/openstack/horizon/bin/django-admin collectstatic --settings=openstack_dashboard.settings --noinput --clear -v0
-            /opt/openstack/horizon/bin/django-admin compress --settings=openstack_dashboard.settings --force -v0
-          EOC
-          user: 'horizon',
-          group: 'horizon'
+        expect(chef_run.execute('horizon: compress').command).to match(
+          /make_template_fragment_key\('angular'.*\|\| true\n.*collectstatic --settings=openstack_dashboard.settings --noinput --clear -v0\n.*compress --settings=openstack_dashboard.settings --force -v0\n/m
         )
+      end
+      it { expect(chef_run.execute('horizon: compress')).to notify('service[horizon-uwsgi]').to(:restart).delayed }
+      it { is_expected.to run_notify_group('horizon: package version changed') }
+      it do
+        expect(chef_run.notify_group('horizon: package version changed')).to notify('execute[horizon: compress]').to(:run).delayed
+      end
+      # Queued ahead of the restarts, so the workers restart after the rebuild
+      it do
+        names = chef_run.resource_collection.map(&:to_s)
+        expect(names.index('notify_group[horizon: package version changed]')).to be < names.index('template[/etc/horizon/horizon-uwsgi.ini]')
+      end
+      it { is_expected.to nothing_file('/var/lib/osl-openstack/horizon-assets') }
+      it do
+        expect(chef_run.file('/var/lib/osl-openstack/horizon-assets')).to subscribe_to('execute[horizon: compress]').on(:create).immediately
       end
 
       context 'no region set' do

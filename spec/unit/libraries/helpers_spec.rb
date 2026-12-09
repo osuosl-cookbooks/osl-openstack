@@ -640,6 +640,50 @@ describe OSLOpenstack::Cookbook::Helpers do
     end
   end
 
+  describe '#openstack_horizon_assets_stale?' do
+    let(:marker) { '/var/lib/osl-openstack/horizon-assets' }
+
+    before do
+      allow(helper).to receive(:shell_out!)
+        .with('rpm', '-q', '--qf', '%{EPOCH}:%{VERSION}-%{RELEASE}', 'osuosl-openstack-horizon')
+        .and_return(double(stdout: '(none):23.0.2-1.el9'))
+    end
+
+    it 'is true when no marker exists' do
+      allow(File).to receive(:exist?).with(marker).and_return(false)
+      expect(helper.openstack_horizon_assets_stale?).to be true
+    end
+
+    it 'is false when the marker holds the installed version' do
+      allow(File).to receive(:exist?).with(marker).and_return(true)
+      allow(File).to receive(:read).with(marker).and_return("(none):23.0.2-1.el9\n")
+      expect(helper.openstack_horizon_assets_stale?).to be false
+    end
+
+    it 'is true when the installed version moved past the marker' do
+      allow(File).to receive(:exist?).with(marker).and_return(true)
+      allow(File).to receive(:read).with(marker).and_return('(none):22.1.1-1.el9')
+      expect(helper.openstack_horizon_assets_stale?).to be true
+    end
+  end
+
+  describe '#openstack_horizon_clear_template_cache_cmd' do
+    let(:cmd) { helper.openstack_horizon_clear_template_cache_cmd }
+
+    it 'runs the Horizon venv django-admin shell' do
+      expect(cmd).to start_with('/opt/openstack/horizon/bin/django-admin shell --settings=openstack_dashboard.settings -c "')
+    end
+
+    it 'clears the Angular fragment of every theme' do
+      expect(cmd).to include("make_template_fragment_key('angular', ['template_cache_preloads', t[0]])")
+      expect(cmd).to include('for t in get_themes():')
+    end
+
+    it 'ignores a failed clear and has no trailing newline' do
+      expect(cmd).to end_with('" || true')
+    end
+  end
+
   describe '#openstack_python_sitelib' do
     it 'points into the service venv' do
       expect(helper.openstack_python_sitelib('nova-compute')).to eq('/opt/openstack/nova-compute/lib/python3.9/site-packages')

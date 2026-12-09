@@ -40,6 +40,11 @@ control 'openstack-dashboard' do
     it { should exist }
   end
 
+  # Written after compress; a version other than the installed RPM would rebuild on every run
+  describe file '/var/lib/osl-openstack/horizon-assets' do
+    its('content.strip') { should eq command("rpm -q --qf '%{EPOCH}:%{VERSION}-%{RELEASE}' osuosl-openstack-horizon").stdout.strip }
+  end
+
   describe command 'find /var/www/horizon/static/dashboard/css -name "output.*.css" -print -quit' do
     its('stdout') { should_not be_empty }
   end

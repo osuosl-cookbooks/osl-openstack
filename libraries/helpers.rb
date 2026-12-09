@@ -212,6 +212,32 @@ module OSLOpenstack
         !::File.exist?(marker) || ::File.read(marker).strip != openstack_package_evr(pkg)
       end
 
+      def openstack_horizon_assets_marker
+        '/var/lib/osl-openstack/horizon-assets'
+      end
+
+      # True when the Horizon RPM changed since the assets were last built
+      def openstack_horizon_assets_stale?
+        marker = openstack_horizon_assets_marker
+        !::File.exist?(marker) || ::File.read(marker).strip != openstack_package_evr('osuosl-openstack-horizon')
+      end
+
+      # Best-effort clear of the cached Angular fragment for every Horizon theme
+      def openstack_horizon_clear_template_cache_cmd
+        <<~EOC.chomp
+          #{openstack_venv('horizon')}/bin/django-admin shell --settings=openstack_dashboard.settings -c "
+          from django.conf import settings
+          from django.core.cache import caches
+          from django.core.cache.utils import make_template_fragment_key
+          from horizon.themes import get_themes
+          c = caches[settings.COMPRESS_CACHE_BACKEND]
+          for t in get_themes():
+              c.set(make_template_fragment_key('angular', ['template_cache_preloads', t[0]]), None)
+              print('cleared', t[0])
+          " || true
+        EOC
+      end
+
       # Releases in upgrade order; a node moves one step at a time
       def openstack_releases
         %w(yoga zed)
