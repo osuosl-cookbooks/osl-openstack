@@ -83,6 +83,11 @@ control 'messaging_tier' do
     end
   end
 
+  # dnf-automatic must leave the broker and Erlang alone
+  describe file('/etc/dnf/automatic.conf') do
+    its('content') { should match(/^exclude = .*rabbitmq-server erlang\*/) }
+  end
+
   # Leaked heat RPC queues expire after an hour of disuse.
   describe command("rabbitmqctl -q list_policies -p #{vhost}") do
     its('stdout') { should match(/stale-heat-queues\s+\^\(heat-engine-listener\|engine_worker\)/) }

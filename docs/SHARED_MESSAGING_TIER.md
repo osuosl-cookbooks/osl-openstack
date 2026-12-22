@@ -451,6 +451,42 @@ tier node → quorum holds (2 of 3) → all clouds keep RPC.
 - **TLS, monitoring, secrets** — decided; see
   [Security & monitoring](#security--monitoring) below.
 
+## Upgrading RabbitMQ and Erlang
+
+`ops_messaging` excludes `rabbitmq-server` and `erlang*` from dnf-automatic, so
+the daily run never restarts the three brokers together. A major RabbitMQ or
+Erlang CVE from the triage CVE watch prompts an upgrade. Announce it on
+status.osuosl.org, then upgrade one node at a time, mq1 to mq3, as root.
+
+First read the versions on offer. The SIG `rabbitmq-4` repo could later carry
+newer 4.x releases, so keep to 4.2 (see the
+[upgrade gate](#rabbitmq-version--os-compatibility)) and stop if Erlang would
+move to a major version that 4.2 does not support:
+
+```bash
+dnf upgrade --assumeno 'rabbitmq-server-4.2.*' 'erlang*'
+```
+
+Then, on each node:
+
+```bash
+rabbitmq-upgrade await_online_quorum_plus_one
+rabbitmq-upgrade drain
+dnf -y upgrade 'rabbitmq-server-4.2.*' 'erlang*'
+# An Erlang-only upgrade does not restart the broker
+systemctl restart rabbitmq-server
+rabbitmqctl -t 60 await_online_nodes 3
+rabbitmq-diagnostics check_alarms
+```
+
+The restart takes the node out of maintenance mode. After all three nodes:
+
+```bash
+# One way: enabled feature flags block a downgrade
+rabbitmqctl enable_feature_flag all
+sudo -u rabbitmq rabbitmq-queues rebalance all
+```
+
 ## Security & monitoring
 
 ### TLS (decided: yes — TLS on 5671, wildcard cert)

@@ -41,6 +41,11 @@ action :create do
     gpgkey 'https://www.centos.org/keys/RPM-GPG-KEY-CentOS-SIG-Messaging'
   end
 
+  # An unattended upgrade restarts every broker in one window; upgrade by rolling restart instead
+  dnf_automatic_policy 'osl-openstack-messaging' do
+    exclude %w(rabbitmq-server erlang*)
+  end
+
   package 'rabbitmq-server'
 
   # The EL10 package ships these root-owned, which stops rabbitmq starting
