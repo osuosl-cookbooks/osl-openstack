@@ -66,6 +66,8 @@ suites:
         node_type: messaging
     run_list:
       - role[openstack_tk]
+      # The dnf-automatic baseline; without it the tier's exclude is ignored
+      - recipe[base::packages]
       - recipe[osl-openstack::ops_messaging]
       - recipe[osl-openstack::ops_coordination]
       - recipe[osl-openstack::mon]

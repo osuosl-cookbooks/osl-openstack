@@ -31,6 +31,9 @@ Chef, not dnf-automatic, upgrades the `osuosl-openstack-*` RPMs:
 - Each service restarts at the end of the run that upgraded its package,
   after that run's syncs. Nothing orders controllers or computes against
   each other yet.
+- On the messaging tier, `osl_openstack_messaging` also excludes
+  `rabbitmq-server` and `erlang*`, which are upgraded by an
+  [announced rolling restart](docs/SHARED_MESSAGING_TIER.md#upgrading-rabbitmq-and-erlang).
 
 A config template change still triggers its service's db sync, on that same
 controller.
