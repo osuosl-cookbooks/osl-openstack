@@ -128,6 +128,9 @@ Prometheus on mon2 scrapes it per family from a routed network, so a VIP that
 stops answering on IPv4 or IPv6 alone still shows. The port is open to OSL's own
 ranges.
 
+The listeners that terminate TLS log the `tcplog` fields followed by the TLS version, cipher and SNI, to find clients
+still on old protocols.
+
 ## Controller metrics
 
 `osl-openstack::mon` gives controllers two cron jobs that write files for

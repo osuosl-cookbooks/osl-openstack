@@ -77,6 +77,8 @@ control 'haproxy' do
     its('content') { should match(/bind #{Regexp.escape(vip_v4)}:9292$/) }
     its('content') { should match(/bind #{Regexp.escape(vip_v4)}:9696$/) }
     its('content') { should match(/option forwardfor/) }
+    # TLS version, cipher and SNI trail the tcplog fields
+    its('content') { should include 'log-format "%ci:%cp [%t] %ft %b/%s %Tw/%Tc/%Tt %B %ts %ac/%fc/%bc/%sc/%rc %sq/%bq %sslv %sslc %[ssl_fc_sni]"' }
     its('content') { should match(/balance source/) }
     its('content') { should match(/balance roundrobin/) }
     its('content') { should match(/^\s*http-request redirect scheme https code 301/) }

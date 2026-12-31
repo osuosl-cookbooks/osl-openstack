@@ -110,6 +110,16 @@ describe 'osl-openstack::ha' do
         end
       end
 
+      it 'logs TLS version and cipher on the listeners that terminate TLS' do
+        listens = chef_run.find_resources(:haproxy_listen)
+        keystone = listens.find { |r| r.name == 'keystone' }
+        expect(keystone.extra_options['log-format']).to eq(
+          '"%ci:%cp [%t] %ft %b/%s %Tw/%Tc/%Tt %B %ts %ac/%fc/%bc/%sc/%rc %sq/%bq %sslv %sslc %[ssl_fc_sni]"'
+        )
+        glance = listens.find { |r| r.name == 'glance-api' }
+        expect(glance.extra_options).not_to have_key('log-format')
+      end
+
       it 'makes horizon-http a 301 redirect to https with no backend' do
         # haproxy owns the http->https redirect in HA: mode http, the rule,
         # and no backend servers

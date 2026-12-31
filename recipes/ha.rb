@@ -95,7 +95,7 @@ haproxy_config_global 'global' do
   user 'haproxy'
   group 'haproxy'
   maxconn 4096
-  log '/dev/log local0 info'
+  log '/dev/log len 4096 local0 info'
   # Same TLS floor Apache had with `SSLProtocol -all +TLSv1.2`
   tuning(
     'ssl.default-dh-param' => 2048
@@ -181,6 +181,8 @@ openstack_ha_services.each do |svc|
       # glance-api answers an image delete only after RBD removes it, which
       # can outlast the 1m defaults; haproxy would cut the client off first.
       opts['timeout'] = ["client #{svc[:timeout]}", "server #{svc[:timeout]}"] if svc[:timeout]
+      # The tcplog fields plus TLS version, cipher and SNI, to find old clients
+      opts['log-format'] = '"%ci:%cp [%t] %ft %b/%s %Tw/%Tc/%Tt %B %ts %ac/%fc/%bc/%sc/%rc %sq/%bq %sslv %sslc %[ssl_fc_sni]"' if svc[:tls]
       extra_options(opts)
       server servers
     end
